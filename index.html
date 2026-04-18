@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Star Enterprises | 3D Tool Suite</title>
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    
+    <!-- Three.js from CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        /* 
+         * COLOR PALETTE & THEME 
+         * Brownish: #8D6E63, #5D4037
+         * Pale: #F5F5F5, #ECEFF1
+         * Skiesh: #B3E5FC, #E1F5FE
+         */
+        :root {
+            --primary-brown: #6D4C41;
+            --light-brown: #D7CCC8;
+            --pale-sky: #E1F5FE;
+            --sky-blue: #81D4FA;
+            --text-dark: #3E2723;
+            --glass-bg: rgba(255, 255, 255, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.9);
+            --shadow: 0 8px 32px 0 rgba(109, 76, 65, 0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            color: var(--text-dark);
+            background: linear-gradient(to top, #fff, var(--pale-sky));
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* 3D Canvas Background */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none; /* Let clicks pass through */
+        }
+
+        /* Layout Structure */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem 5%;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--light-brown);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .brand {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.5rem;
+            color: var(--primary-brown);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand span {
+            font-size: 0.8rem;
+            font-family: 'Montserrat', sans-serif;
+            color: var(--sky-blue);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        nav button {
+            background: transparent;
+            border: 1px solid var(--primary-brown);
+            color: var(--primary-brown);
+            padding: 0.5rem 1.2rem;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            margin-left: 10px;
+        }
+
+        nav button:hover, nav button.active {
+            background: var(--primary-brown);
+            color: white;
+            box-shadow: 0 4px 15px rgba(109, 76, 65, 0.3);
+        }
+
+        main {
+            padding: 2rem 5%;
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Ad Settings Area */
+        .ad-space {
+            width: 100%;
+            height: 90px;
+            background: rgba(227, 242, 253, 0.6);
+            border: 2px dashed var(--sky-blue);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary-brown);
+            margin-bottom: 2rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            transition: 0.3s;
+        }
+        .ad-space:hover {
+            background: rgba(255, 255, 255, 0.9);
+            border-color: var(--primary-brown);
+        }
+
+        /* Hero Section */
+        .hero {
+            text-align: center;
+            margin-bottom: 3rem;
+            padding: 2rem;
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border-radius: 20px;
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--shadow);
+        }
+
+        .hero h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            color: var(--primary-brown);
+        }
+
+        /* Tools Grid */
+        .tools-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 4rem;
+        }
+
+        .tool-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--shadow);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .tool-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(109, 76, 65, 0.2);
+        }
+
+        .tool-title {
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: var(--primary-brown);
+            border-bottom: 2px solid var(--sky-blue);
+            padding-bottom: 0.5rem;
+            width: 100%;
+            text-align: center;
+        }
+
+        /* Form Elements */
+        .input-group {
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+        
+        label {
+            display: block;
+            font-size: 0.85rem;
+            margin-bottom: 0.4rem;
+            color: #5D4037;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 0.8rem;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.9);
+            font-family: 'Montserrat', sans-serif;
+            transition: 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary-brown);
+            box-shadow: 0 0 0 3px rgba(109, 76, 65, 0.1);
+        }
+
+        button.action-btn {
+            background: var(--primary-brown);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+
+        button.action-btn:hover {
+            background: #5D4037;
+        }
+
+        .result-box {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: rgba(129, 212, 250, 0.2);
+            border-radius: 8px;
+            width: 100%;
+            text-align: center;
+            font-weight: bold;
+            color: var(--primary-brown);
+            min-height: 3.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Specific Tools Styles */
+        #clockCanvas {
+            width: 200px;
+            height: 200px;
+            background: rgba(255,255,255,0.5);
+            border-radius: 50%;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        /* Admin Section (Hidden by default) */
+        #admin-panel {
+            display: none;
+            background: #fff;
+            padding: 2rem;
+            border-radius: 16px;
+            border-left: 5px solid var(--primary-brown);
+            margin-bottom: 2rem;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--primary-brown);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            transform: translateY(100px);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 1000;
+        }
+        .toast.show {
+            transform: translateY(0);
+        }
+
+        /* Footer - As requested */
+        footer {
+            background: #fff;
+            padding: 3rem 5%;
+            border-top: 4px solid var(--light-brown);
+            font-size: 0.9rem;
+            color: #555;
+            line-height: 1.6;
+        }
+        
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .footer-section h3 {
+            color: var(--primary-brown);
+            margin-bottom: 1rem;
+            font-family: 'Playfair Display', serif;
+        }
+
+        .code-block {
+            background: #f4f4f4;
+            padding: 1rem;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            overflow-x: auto;
+            border-left: 3px solid var(--sky-blue);
+        }
+
+        ul {
+            padding-left: 20px;
+        }
+        li {
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Background -->
+    <div id="canvas-container"></div>
+
+    <!-- Navigation -->
+    <header>
+        <div class="brand">
+            Star Enterprises
+            <span>Founder: Samoel</span>
+        </div>
+        <nav>
+            <button onclick="switchView('tools')" class="active" id="btn-tools">Tools</button>
+            <button onclick="switchView('admin')" id="btn-admin">Admin</button>
+        </nav>
+    </header>
+
+    <main>
+        <!-- Ad Space -->
+        <div class="ad-space">
+            ADVERTISEMENT SPACE (Settings enabled)
+        </div>
+
+        <!-- View: Tools -->
+        <div id="view-tools">
+            <section class="hero">
+                <h1>Welcome to Star Tools</h1>
+                <p>High-precision 3D tools for your daily calculations and conversions.</p>
+            </section>
+
+            <div class="tools-grid" id="tools-container">
+                
+                <!-- Tool 1: Distance Converter (Primary Request) -->
+                <article class="tool-card">
+                    <div class="tool-title">Distance Converter</div>
+                    <div class="input-group">
+                        <label>Kilometers (km)</label>
+                        <input type="number" id="km-input" placeholder="Enter km" oninput="convertDistance()">
+                    </div>
+                    <div class="result-box" id="distance-result">Result: 0 m</div>
+                    <p style="margin-top:10px; font-size:0.8rem; color:#888;">1 km = 1,000 m</p>
+                </article>
+
+                <!-- Tool 2: Angular Clock Watch -->
+                <article class="tool-card">
+                    <div class="tool-title">Angular Clock Watch</div>
+                    <canvas id="clockCanvas" width="200" height="200"></canvas>
+                    <div class="result-box" id="time-display">00:00:00</div>
+                </article>
+
+                <!-- Tool 3: Mass Converter -->
+                <article class="tool-card">
+                    <div class="tool-title">Mass / Weight</div>
+                    <div class="input-group">
+                        <label>Kilograms (kg)</label>
+                        <input type="number" id="kg-input" placeholder="Enter kg">
+                    </div>
+                    <button class="action-btn" onclick="convertMass()">Convert to Grams/Lbs</button>
+                    <div class="result-box" id="mass-result">Result will appear here</div>
+                </article>
+
+                <!-- Tool 4: Temperature Converter -->
+                <article class="tool-card">
+                    <div class="tool-title">Temperature</div>
+                    <div class="input-group">
+                        <label>Celsius (°C)</label>
+                        <input type="number" id="c-input" placeholder="Enter °C">
+                    </div>
+                    <button class="action-btn" onclick="convertTemp()">Convert to Fahrenheit</button>
+                    <div class="result-box" id="temp-result">Result will appear here</div>
+                </article>
+
+                <!-- Tool 5: Data Storage -->
+                <article class="tool-card">
+                    <div class="tool-title">Data Storage</div>
+                    <div class="input-group">
+                        <label>Gigabytes (GB)</label>
+                        <input type="number" id="gb-input" placeholder="Enter GB">
+                    </div>
+                    <button class="action-btn" onclick="convertData()">Convert to MB</button>
+                    <div class="result-box" id="data-result">Result will appear here</div>
+                </article>
+
+                <!-- Tool 6: Time Converter -->
+                <article class="tool-card">
+                    <div class="tool-title">Time Converter</div>
+                    <div class="input-group">
+                        <label>Hours</label>
+                        <input type="number" id="hr-input" placeholder="Enter Hours">
+                    </div>
+                    <button class="action-btn" onclick="convertTime()">Convert to Minutes</button>
+                    <div class="result-box" id="time-result">Result will appear here</div>
+                </article>
+            </div>
+        </div>
+
+        <!-- View: Admin -->
+        <div id="admin-panel">
+            <h2 style="margin-bottom:1rem; color:var(--primary-brown);">Admin Dashboard</h2>
+            <p style="margin-bottom:1.5rem;">Manage tools and advertisement settings.</p>
+            
+            <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 300px;">
+                    <h3>Add New Tool</h3>
+                    <div class="input-group">
+                        <label>Tool Name</label>
+                        <input type="text" id="admin-tool-name" placeholder="e.g. Speed Converter">
+                    </div>
+                    <div class="input-group">
+                        <label>Function Description (Placeholder)</label>
+                        <input type="text" id="admin-tool-desc" placeholder="Description...">
+                    </div>
+                    <button class="action-btn" onclick="adminAddTool()">Add to System</button>
+                </div>
+                
+                <div style="flex: 1; min-width: 300px; background: #f9f9f9; padding: 1rem; border-radius: 8px;">
+                    <h3>Ad Settings</h3>
+                    <div class="input-group">
+                        <label>Ad Provider ID</label>
+                        <input type="text" value="star-ent-ad-001" disabled style="background:#e0e0e0;">
+                    </div>
+                    <div class="input-group">
+                        <label style="display:flex; align-items:center; cursor:pointer;">
+                            <input type="checkbox" checked style="width:auto; margin-right:10px;"> Enable Ads
+                        </label>
+                    </div>
+                    <button class="action-btn" style="background: #555;" onclick="showToast('Ad Settings Saved')">Save Ad Settings</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer with Provided Content -->
+    <footer>
+        <div class="footer-content">
+            <div class="footer-section">
+                <h3>Common Distance Conversions</h3>
+                <ul>
+                    <li>1 km = 1,000 m</li>
+                    <li>1 m = 100 cm (Centimeters)</li>
+                    <li>1 cm = 10 mm (Millimeters)</li>
+                    <li>1 mile ≈ 1.609 km</li>
+                </ul>
+            </div>
+
+            <div class="footer-section">
+                <h3>Python Logic Reference</h3>
+                <div class="code-block">
+<pre>def convert_km_to_m(km):
+    return km * 1000
+
+print(f"1 km = {convert_km_to_m(1)} m")
+print(f"5 km = {convert_km_to_m(5)} m")
+print(f"10 km = {convert_km_to_m(10)} m")</pre>
+                </div>
+            </div>
+
+            <div class="footer-section">
+                <h3>5 More Conversion Tools</h3>
+                <ol>
+                    <li><strong>Unit Converter (Mass/Weight):</strong> Kg, g, lbs.</li>
+                    <li><strong>Temperature Converter:</strong> Celsius to Fahrenheit.</li>
+                    <li><strong>Currency Converter:</strong> INR to USD (Live rates).</li>
+                    <li><strong>Data Storage Converter:</strong> GB to MB.</li>
+                    <li><strong>Time Converter:</strong> Hours to Seconds.</li>
+                </ol>
+            </div>
+
+            <div class="footer-section">
+                <h3>Useful Resources</h3>
+                <ul>
+                    <li>ConvertWorld</li>
+                    <li>Wolfram|Alpha</li>
+                    <li>XE Currency Converter</li>
+                    <li>The Calculator Site</li>
+                    <li>UnitConverters.net</li>
+                </ul>
+            </div>
+        </div>
+        <div style="text-align: center; margin-top: 2rem; font-size: 0.8rem; color: #999;">
+            &copy; 2023 Star Enterprises. All Rights Reserved.
+        </div>
+    </footer>
+
+    <!-- Toast Notification Element -->
+    <div id="toast" class="toast">Action Successful!</div>
+
+    <script>
+        // ==========================================
+        // THREE.JS 3D ANIMATION SCENE
+        // ==========================================
+        const init3D = () => {
+            const container = document.getElementById('canvas-container');
+            const scene = new THREE.Scene();
+            
+            // Fog to blend floor with sky (Pale Sky color)
+            scene.fog = new THREE.Fog(0xE1F5FE, 10, 50);
+
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 20;
+
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer.domElement);
+
+            // Objects
+            // 1. Abstract Floating Shape (The "Star" concept)
+            const geometry = new THREE.IcosahedronGeometry(6, 1);
+            const material = new THREE.MeshPhongMaterial({ 
+                color: 0x8D6E63, // Brownish
+                wireframe: true,
+                transparent: true,
+                opacity: 0.3
+            });
+            const mainObj = new THREE.Mesh(geometry, material);
+            scene.add(mainObj);
+
+            // 2. Inner solid core
+            const coreGeo = new THREE.IcosahedronGeometry(2, 0);
+            const coreMat = new THREE.MeshStandardMaterial({ 
+                color: 0x6D4C41, 
+                roughness: 0.4,
+                metalness: 0.1 
+            });
+            const core = new THREE.Mesh(coreGeo, coreMat);
+            scene.add(core);
+
+            // 3. Particles (Stars/Dust)
+            const particlesGeo = new THREE.BufferGeometry();
+            const particleCount = 200;
+            const posArray = new Float32Array(particleCount * 3);
+            for(let i = 0; i < particleCount * 3; i++) {
+                posArray[i] = (Math.random() - 0.5) * 60;
+            }
+            particlesGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            const particlesMat = new THREE.PointsMaterial({
+                size: 0.2,
+                color: 0x81D4FA, // Sky blue dots
+                transparent: true,
+                opacity: 0.8
+            });
+            const particlesMesh = new THREE.Points(particlesGeo, particlesMat);
+            scene.add(particlesMesh);
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+            scene.add(ambientLight);
+
+            const pointLight = new THREE.PointLight(0xffffff, 1);
+            pointLight.position.set(10, 10, 10);
+            scene.add(pointLight);
+
+            // Animation Loop
+            let mouseX = 0;
+            let mouseY = 0;
+
+            // Subtle Parallax based on mouse
+            document.addEventListener('mousemove', (event) => {
+                mouseX = (event.clientX / window.innerWidth) * 2 - 1;
+                mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
+            });
+
+            const animate = () => {
+                requestAnimationFrame(animate);
+
+                // Rotate objects
+                mainObj.rotation.x += 0.001;
+                mainObj.rotation.y += 0.002;
+                
+                core.rotation.x -= 0.005;
+                core.rotation.y -= 0.005;
+
+                particlesMesh.rotation.y += 0.0005;
+
+                // Camera movement based on mouse
+                camera.position.x += (mouseX * 5 - camera.position.x) * 0.05;
+                camera.position.y += (mouseY * 5 - camera.position.y) * 0.05;
+                camera.lookAt(scene.position);
+
+                renderer.render(scene, camera);
+            };
+
+            animate();
+
+            // Handle Resize
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        };
+
+        // Initialize 3D Scene
+        init3D();
+
+
+        // ==========================================
+        // TOOL LOGIC
+        // ==========================================
+
+        // 1. Distance Converter
+        function convertDistance() {
+            const km = parseFloat(document.getElementById('km-input').value);
+            const resultBox = document.getElementById('distance-result');
+            
+            if (isNaN(km)) {
+                resultBox.innerText = "Result: 0 m";
+                return;
+            }
+            const m = km * 1000;
+            resultBox.innerText = `Result: ${m.toLocaleString()} m`;
+        }
+
+        // 2. Angular Clock
+        function startClock() {
+            const canvas = document.getElementById('clockCanvas');
+            const ctx = canvas.getContext('2d');
+            const radius = canvas.height / 2;
+            ctx.translate(radius, radius);
+            const radiusClock = radius * 0.90;
+
+            setInterval(() => {
+                drawClock(ctx, radiusClock);
+                updateDigitalTime();
+            }, 1000);
+        }
+
+        function drawClock(ctx, radius) {
+            drawFace(ctx, radius);
+            drawNumbers(ctx, radius);
+            drawTime(ctx, radius);
+        }
+
+        function drawFace(ctx, radius) {
+            ctx.beginPath();
+            ctx.arc(0, 0, radius, 0, 2 * Math.PI);
+            ctx.fillStyle = 'white';
+            ctx.fill();
+            
+            // Outer Ring (Brown)
+            ctx.strokeStyle = '#6D4C41';
+            ctx.lineWidth = radius * 0.05;
+            ctx.stroke();
+            
+            // Center
+            ctx.beginPath();
+            ctx.arc(0, 0, radius * 0.05, 0, 2 * Math.PI);
+            ctx.fillStyle = '#333';
+            ctx.fill();
+        }
+
+        function drawNumbers(ctx, radius) {
+            ctx.font = radius * 0.15 + "px Montserrat";
+            ctx.textBaseline = "middle";
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#5D4037";
+            for(let num = 1; num < 13; num++){
+                let ang = num * Math.PI / 6;
+                ctx.rotate(ang);
+                ctx.translate(0, -radius * 0.85);
+                ctx.rotate(-ang);
+                ctx.fillText(num.toString(), 0, 0);
+                ctx.rotate(ang);
+                ctx.translate(0, radius * 0.85);
+                ctx.rotate(-ang);
+            }
+        }
+
+        function drawTime(ctx, radius) {
+            const now = new Date();
+            let hour = now.getHours();
+            let minute = now.getMinutes();
+            let second = now.getSeconds();
+            
+            // Hour
+            hour = hour % 12;
+            hour = (hour*Math.PI/6) + (minute*Math.PI/(6*60)) + (second*Math.PI/(360*60));
+            drawHand(ctx, hour, radius*0.5, radius*0.07, '#5D4037');
+            
+            // Minute
+            minute = (minute*Math.PI/30) + (second*Math.PI/(30*60));
+            drawHand(ctx, minute, radius*0.75, radius*0.05, '#8D6E63');
+            
+            // Second
+            second = (second*Math.PI/30);
+            drawHand(ctx, second, radius*0.85, radius*0.02, '#81D4FA');
+        }
+
+        function drawHand(ctx, pos, length, width, color) {
+            ctx.beginPath();
+            ctx.lineWidth = width;
+            ctx.lineCap = "round";
+            ctx.strokeStyle = color;
+            ctx.moveTo(0,0);
+            ctx.rotate(pos);
+            ctx.lineTo(0, -length);
+            ctx.stroke();
+            ctx.rotate(-pos);
+        }
+
+        function updateDigitalTime() {
+            const now = new Date();
+            document.getElementById('time-display').innerText = now.toLocaleTimeString();
+        }
+
+        // 3. Mass Converter
+        function convertMass() {
+            const kg = document.getElementById('kg-input').value;
+            if(!kg) return;
+            const g = kg * 1000;
+            const lbs = kg * 2.20462;
+            document.getElementById('mass-result').innerText = `${g} g | ${lbs.toFixed(2)} lbs`;
+        }
+
+        // 4. Temperature Converter
+        function convertTemp() {
+            const c = document.getElementById('c-input').value;
+            if(!c && c !== 0) return;
+            const f = (c * 9/5) + 32;
+            document.getElementById('temp-result').innerText = `${f.toFixed(2)} °F`;
+        }
+
+        // 5. Data Converter
+        function convertData() {
+            const gb = document.getElementById('gb-input').value;
+            if(!gb) return;
+            const mb = gb * 1024;
+            document.getElementById('data-result').innerText = `${mb.toLocaleString()} MB`;
+        }
+
+        // 6. Time Converter
+        function convertTime() {
+            const hr = document.getElementById('hr-input').value;
+            if(!hr) return;
+            const min = hr * 60;
+            const sec = hr * 3600;
+            document.getElementById('time-result').innerText = `${min} min | ${sec} sec`;
+        }
+
+        // Initialize Clock
+        startClock();
+
+
+        // ==========================================
+        // ADMIN & UI LOGIC
+        // ==========================================
+
+        function switchView(viewName) {
+            const toolsPanel = document.getElementById('view-tools');
+            const adminPanel = document.getElementById('admin-panel');
+            const btnTools = document.getElementById('btn-tools');
+            const btnAdmin = document.getElementById('btn-admin');
+
+            if (viewName === 'admin') {
+                toolsPanel.style.display = 'none';
+                adminPanel.style.display = 'block';
+                btnAdmin.classList.add('active');
+                btnTools.classList.remove('active');
+            } else {
+                toolsPanel.style.display = 'block';
+                adminPanel.style.display = 'none';
+                btnTools.classList.add('active');
+                btnAdmin.classList.remove('active');
+            }
+        }
+
+        function adminAddTool() {
+            const name = document.getElementById('admin-tool-name').value;
+            const desc = document.getElementById('admin-tool-desc').value;
+
+            if(!name) {
+                showToast("Please enter a tool name");
+                return;
+            }
+
+            const grid = document.getElementById('tools-container');
+            const newCard = document.createElement('article');
+            newCard.className = 'tool-card';
+            newCard.innerHTML = `
+                <div class="tool-title">${name}</div>
+                <p style="text-align:center; margin-bottom:1rem; color:#666;">${desc}</p>
+                <div class="result-box" style="background:#eee; color:#888;">Tool Function Coming Soon</div>
+            `;
+
+            // Add to grid with animation
+            newCard.style.opacity = '0';
+            grid.appendChild(newCard);
+            
+            // Simple fade in
+            setTimeout(() => {
+                newCard.style.transition = "opacity 0.5s";
+                newCard.style.opacity = "1";
+            }, 10);
+
+            showToast(`Tool "${name}" added successfully!`);
+            
+            // Clear inputs
+            document.getElementById('admin-tool-name').value = '';
+            document.getElementById('admin-tool-desc').value = '';
+
+            // Switch back to tools view to see it
+            setTimeout(() => switchView('tools'), 1000);
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.innerText = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+    </script>
+</body>
+</html>
